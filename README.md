@@ -28,6 +28,7 @@ npm install
    - `supabase/migrations/001_schema_and_rls.sql`
    - `supabase/migrations/002_rpcs_and_views.sql`
    - `supabase/seed.sql`
+   - `supabase/verify.sql` (optional check to confirm RLS, seeded counts, and anti-cheat privileges)
 4. Copy `.env.example` to `.env.local` and set your project credentials:
 ```bash
 VITE_SUPABASE_URL="https://YOUR_PROJECT_REF.supabase.co"

@@ -4,7 +4,7 @@
 
 -- 1. PUBLIC_CHOICES VIEW (exposes ONLY id, turn_id, text - hides is_trap, money_delta, feedback)
 CREATE OR REPLACE VIEW public.public_choices
-WITH (security_barrier = true) AS
+WITH (security_barrier = true, security_invoker = false) AS
 SELECT
   c.id,
   c.turn_id,
@@ -15,7 +15,8 @@ REVOKE ALL ON public.public_choices FROM PUBLIC;
 GRANT SELECT ON public.public_choices TO anon, authenticated;
 
 -- 2. LEADERBOARD VIEW (top 20 players by best money saved & total XP)
-CREATE OR REPLACE VIEW public.leaderboard AS
+CREATE OR REPLACE VIEW public.leaderboard
+WITH (security_invoker = false) AS
 WITH best_runs AS (
   SELECT
     gs.user_id,
@@ -40,7 +41,7 @@ LIMIT 20;
 
 GRANT SELECT ON public.leaderboard TO anon, authenticated;
 
--- 3. HELPER: Ensure profile exists for authenticated user
+-- 3. HELPER: Ensure profile exists for authenticated user (internal only)
 CREATE OR REPLACE FUNCTION public.ensure_profile_for_user(p_user_id uuid)
 RETURNS public.profiles
 LANGUAGE plpgsql
@@ -65,6 +66,28 @@ BEGIN
   RETURN v_profile;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.ensure_profile_for_user(uuid) FROM PUBLIC, anon, authenticated;
+
+-- 3b. RPC: ensure_my_profile() - safe atomic profile initialization for current auth.uid()
+CREATE OR REPLACE FUNCTION public.ensure_my_profile()
+RETURNS public.profiles
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'AUTHENTICATION_REQUIRED';
+  END IF;
+  RETURN public.ensure_profile_for_user(v_uid);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.ensure_my_profile() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ensure_my_profile() TO authenticated;
 
 -- 4. RPC: update_nickname(p_nickname text) with profanity-light & format check
 CREATE OR REPLACE FUNCTION public.update_nickname(p_nickname text)

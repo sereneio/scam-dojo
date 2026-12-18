@@ -22,23 +22,44 @@ export interface PlayerProfile {
   isAnonymous: boolean;
 }
 
+let inflightAuth: Promise<NonNullable<Awaited<ReturnType<NonNullable<ReturnType<typeof getSupabaseClient>>['auth']['getUser']>>['data']['user']>> | null = null;
+
 async function ensureSupabaseUser() {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
-  const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
-  if (sessionErr) throw sessionErr;
-
-  if (sessionData.session?.user) {
-    return sessionData.session.user;
+  if (inflightAuth) {
+    return inflightAuth;
   }
 
-  const { data: anonData, error: anonErr } = await supabase.auth.signInAnonymously();
-  if (anonErr) throw anonErr;
-  if (!anonData.user) {
-    throw new Error('Could not initialize anonymous session.');
+  inflightAuth = (async () => {
+    const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+    if (sessionErr) throw sessionErr;
+
+    if (sessionData.session?.user) {
+      return sessionData.session.user;
+    }
+
+    const { data: anonData, error: anonErr } = await supabase.auth.signInAnonymously();
+    if (anonErr) {
+      if (anonErr.message.toLowerCase().includes('anonymous')) {
+        throw new Error(
+          'Anonymous sign-ins are disabled in Supabase. Enable them under Authentication -> Providers -> Anonymous Sign-Ins.',
+        );
+      }
+      throw anonErr;
+    }
+    if (!anonData.user) {
+      throw new Error('Could not initialize anonymous session.');
+    }
+    return anonData.user;
+  })();
+
+  try {
+    return await inflightAuth;
+  } finally {
+    inflightAuth = null;
   }
-  return anonData.user;
 }
 
 export const gameApi = {
@@ -55,37 +76,13 @@ export const gameApi = {
     const user = await ensureSupabaseUser();
     if (!user) throw new Error('Authentication failed.');
 
-    const { data: existing, error: fetchErr } = await supabase
-      .from('profiles')
-      .select('id, nickname, total_xp')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    if (fetchErr) throw fetchErr;
-
-    if (existing) {
-      return {
-        id: existing.id,
-        nickname: existing.nickname,
-        total_xp: existing.total_xp,
-        email: user.email ?? null,
-        isAnonymous: user.is_anonymous ?? !user.email,
-      };
-    }
-
-    const fallbackNick = `NINJA_${user.id.replace(/-/g, '').slice(0, 5).toUpperCase()}`;
-    const { data: created, error: insertErr } = await supabase
-      .from('profiles')
-      .insert({ id: user.id, nickname: fallbackNick, total_xp: 0 })
-      .select('id, nickname, total_xp')
-      .single();
-
-    if (insertErr) throw insertErr;
+    const { data: ensured, error: rpcErr } = await supabase.rpc('ensure_my_profile');
+    if (rpcErr) throw rpcErr;
 
     return {
-      id: created.id,
-      nickname: created.nickname,
-      total_xp: created.total_xp,
+      id: ensured.id,
+      nickname: ensured.nickname,
+      total_xp: ensured.total_xp,
       email: user.email ?? null,
       isAnonymous: user.is_anonymous ?? !user.email,
     };

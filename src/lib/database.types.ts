@@ -212,6 +212,10 @@ export type Database = {
         Args: { p_nickname: string };
         Returns: ProfileRow;
       };
+      ensure_my_profile: {
+        Args: Record<string, never>;
+        Returns: ProfileRow;
+      };
       get_community_scam_reports: {
         Args: { p_limit?: number };
         Returns: CommunityScamReport[];
