@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0f0e1a;
+  --panel: #1d1b3a;
+  --panel-alt: #27244d;
+  --text: #f4f1de;
+  --muted: #a6a2c4;
+  --danger: #ff3b3b;
+  --safe: #3ddc84;
+  --warning: #ffd23f;
+  --scammer-purple: #a259ff;
+  --accent-cyan: #29d0ff;
+}
+
+* {
+  border-radius: 0 !important;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "VT323", monospace;
+  font-size: 20px;
+  line-height: 1.35;
+  image-rendering: pixelated;
+  overflow-x: hidden;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-pixel {
+  font-family: "Press Start 2P", monospace;
+  letter-spacing: 0.03em;
+}
+
+.font-chat {
+  font-family: "VT323", monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hard pixel offset shadow */
+.pixel-shadow {
+  box-shadow: 4px 4px 0 #000000;
+}
+
+.pixel-shadow-lg {
+  box-shadow: 6px 6px 0 #000000;
+}
+
+/* Stair-step 8-bit pixel border utility */
+.pixel-border-frame {
+  position: relative;
+  border: 4px solid #000000;
+  box-shadow:
+    inset -4px -4px 0 0 rgba(0, 0, 0, 0.45),
+    inset 4px 4px 0 0 rgba(255, 255, 255, 0.12),
+    4px 4px 0 0 #000000;
+}
+
+/* Chunky notched pixel box via outer stair-step shadow */
+.pixel-box-outer {
+  position: relative;
+  background: var(--panel);
+  box-shadow:
+    0 -4px 0 0 #000000,
+    0 4px 0 0 #000000,
+    -4px 0 0 0 #000000,
+    4px 0 0 0 #000000,
+    4px 4px 0 4px rgba(0, 0, 0, 0.85);
+}
+
+/* CRT scanline & subtle vignette overlay */
+.crt-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background:
+    linear-gradient(
+      rgba(18, 16, 16, 0) 50%,
+      rgba(0, 0, 0, 0.22) 50%
+    ),
+    radial-gradient(
+      circle at center,
+      transparent 62%,
+      rgba(0, 0, 0, 0.45) 100%
+    );
+  background-size: 100% 4px, 100% 100%;
+}
+
+/* Stepped pixel blink */
+@keyframes pixelBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-pixel-blink {
+  animation: pixelBlink 1s steps(1, end) infinite;
+}
+
+/* Stepped screen shake on trap */
+@keyframes pixelShake {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 4px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-4px, -4px); }
+  80% { transform: translate(4px, 4px); }
+  100% { transform: translate(0, 0); }
+}
+
+.animate-pixel-shake {
+  animation: pixelShake 0.28s steps(4, end);
+}
+
+/* Pixel float up text */
+@keyframes floatUpStep {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-28px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+
+.animate-float-step {
+  animation: floatUpStep 0.9s steps(6, end) forwards;
+}
+
+/* Reduced motion override */
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Accessible pixel focus ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--warning);
+  outline-offset: 2px;
+}
+
+/* Retro custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0b0a14;
+  border-left: 2px solid #000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #46427a;
+  border: 2px solid #000;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+}
